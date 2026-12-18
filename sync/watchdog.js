@@ -44,7 +44,19 @@ async function pushStatus(status) {
     return JSON.parse(t);
   };
   const blob = await ghJson(API + '/git/blobs', 'POST', { content: fs.readFileSync(p).toString('base64'), encoding: 'base64' });
-  const tree = await ghJson(API + '/git/trees', 'POST', { tree: [{ path: 'status.json', mode: '100644', type: 'blob', sha: blob.sha }] });
+  // ⚠️ 以分支当前树为基线，只覆盖 status.json（不能用只有 status.json 的全量树，否则会把 data.json / state.txt 冲掉）
+  let baseTree = null;
+  try {
+    const ref0 = await fetch(API + '/git/refs/heads/' + BRANCH, { headers: H });
+    if (ref0.ok) {
+      const rj = await ref0.json();
+      if (rj && rj.object && rj.object.sha) {
+        const cm = await ghJson(API + '/git/commits/' + rj.object.sha);
+        if (cm && cm.tree && cm.tree.sha) baseTree = cm.tree.sha;
+      }
+    }
+  } catch (e) { console.log('读分支基线树失败：' + e.message); }
+  const tree = await ghJson(API + '/git/trees', 'POST', baseTree ? { base_tree: baseTree, tree: [{ path: 'status.json', mode: '100644', type: 'blob', sha: blob.sha }] } : { tree: [{ path: 'status.json', mode: '100644', type: 'blob', sha: blob.sha }] });
   const commit = await ghJson(API + '/git/commits', 'POST', { message: 'and2ble status watchdog ' + beijing(), tree: tree.sha, parents: [] });
   let ref = await fetch(API + '/git/refs/heads/' + BRANCH, { method: 'PATCH', headers: H, body: JSON.stringify({ sha: commit.sha, force: true }) }).then((r) => r.json());
   if (!ref.object) ref = await ghJson(API + '/git/refs', 'POST', { ref: 'refs/heads/' + BRANCH, sha: commit.sha });
