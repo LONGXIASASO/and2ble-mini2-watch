@@ -1,0 +1,37 @@
+name: and2ble-mini2-sync
+
+# 外部定时：GitHub Actions（不依赖本机）。每 30 分钟 :27 / :57 查一次源表，没变直接跳过。
+# 也可手动触发，或后续在 cron-job.org 加 workflow_dispatch 触发。
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27,57 * * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: and2ble-mini2-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ensure unzip
+        run: command -v unzip >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq unzip)
+
+      - name: Sync sheet to data.json
+        env:
+          KDOCS_TOKEN: ${{ secrets.KDOCS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node sync/run.js
