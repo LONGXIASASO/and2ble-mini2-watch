@@ -212,19 +212,19 @@ function saveStatus(dir, status) {
   ], 'and2ble data ' + D.gen + ' (+08)');
   console.log('✅ 同步完成 v' + version + ' gen ' + D.gen + ' cars ' + D.cars.length + ' neck ' + D.neck.length + ' commit ' + sha.slice(0, 8), '| 变化', lines.length, '项');
 
-  // 5) 钉钉推送变化
-  const shown = lines.slice(0, MAX_LINES);
-  let content = '【森麦mini2拼车表有更新】' + bjTime(now) + '｜源表 v' + version + '\n';
-  if (recoverNotes.length) content += recoverNotes.join('\n') + '\n';
-  if (lines.length) {
+  // 5) 钉钉推送变化（无明细变化且无恢复提示时一律不发，避免「源表动了但内容没变」也刷屏）
+  if (!lines.length && !recoverNotes.length) {
+    console.log('ℹ️ 本次无明细变化，跳过钉钉推送');
+  } else {
+    const shown = lines.slice(0, MAX_LINES);
+    let content = '【森麦mini2拼车表有更新】' + bjTime(now) + '｜源表 v' + version + '\n';
+    if (recoverNotes.length) content += recoverNotes.join('\n') + '\n';
     content += '本次变化 ' + lines.length + ' 项：\n' + shown.join('\n');
     if (lines.length > shown.length) content += '\n…另有 ' + (lines.length - shown.length) + ' 项未列出';
-  } else {
-    content += '已同步最新数据（' + (prevData ? '与上一版对比无明细变化' : '首次同步，暂无对比基线') + '）';
+    content += '\n\n查看：' + PAGE_URL;
+    console.log('--- 钉钉内容 ---\n' + content + '\n----------------');
+    await sendDingTalk(content);
   }
-  content += '\n\n查看：' + PAGE_URL;
-  console.log('--- 钉钉内容 ---\n' + content + '\n----------------');
-  await sendDingTalk(content);
 })().catch(async (e) => {
   const dir = __dirname;
   console.error('❌', e.message);
