@@ -1,11 +1,12 @@
 name: and2ble-mini2-sync
 
-# 外部定时：GitHub Actions（不依赖本机）。每 30 分钟 :27 / :57 查一次源表，没变直接跳过。
-# 也可手动触发，或后续在 cron-job.org 加 workflow_dispatch 触发。
+# 主定时：cron-job.org 外部定时器 → POST workflow_dispatch（北京时间每日 08:00–次日 01:00，每半小时 :27 / :57 触发）
+# 备份定时：GitHub 自带 schedule（UTC 0-16 点 = 北京 8:00–次日 0:59，分钟错开 :24 / :54，可能延迟或漏跑，只当兜底）
+# 逻辑：拉源表信息，mtime+version 没变直接跳过（只刷新 status.json 心跳）；变了才下载解析，推 data.json 并钉钉推变化清单
 on:
   workflow_dispatch:
   schedule:
-    - cron: '27,57 * * * *'
+    - cron: '24,54 0-16 * * *'
 
 permissions:
   contents: write
@@ -34,4 +35,15 @@ jobs:
         env:
           KDOCS_TOKEN: ${{ secrets.KDOCS_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node sync/run.js
+
+      - name: Alert on workflow failure
+        if: failure()
+        env:
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node sync/fail_alert.js || true
