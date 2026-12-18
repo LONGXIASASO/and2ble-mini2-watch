@@ -1,0 +1,36 @@
+name: and2ble-mini2-watchdog
+
+# 停更看门狗：独立于同步任务，每小时查一次 and2ble-data 分支里的 status.json
+# 若「最后一次成功检查/同步」距今超过 80 分钟（更新时间段 08:00–次日 01:00 内）→ 钉钉告警（3 小时内不重复）
+# 触发：GitHub 自带 schedule（UTC 0-16 点每小时 :13 = 北京时间 8:13–次日 00:13）+ 可选 cron-job.org 第二条定时器 dispatch
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '13 0-16 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: and2ble-mini2-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check sync freshness
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
+        run: node sync/watchdog.js
