@@ -1,0 +1,15 @@
+{
+ "last_alive": 1798909103778,
+ "last_alive_txt": "2027-01-03 00:58",
+ "mtime": 1798895427,
+ "version": 1726,
+ "fail_streak": 0,
+ "last_err": "",
+ "last_ok": 1798896498394,
+ "last_ok_txt": "2027-01-02 21:28",
+ "last_fail": 1798511348164,
+ "last_fail_txt": "2026-12-29 10:29",
+ "last_fail_alert": 1798511348164,
+ "last_alert_err": "Command failed: curl -sS -L --retry 3 --retry-delay 2 -m 900 -o /home/runner/work/and2ble-mini2-watch/and2ble-mini2-watch/sync/sheet_raw.xlsx https://weboffice.",
+ "last_stale_alert": 1798081999920
+}
